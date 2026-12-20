@@ -6,7 +6,7 @@ A manager reviews a recommendation before an external workflow can act on it. An
 
 ## Assignment deliverables
 
-[Download the complete submission as one ZIP](https://github.com/Sumit-1325/vynqe-decision-handoff/archive/refs/heads/main.zip). Extract it before running the project. The [video sample](Video%20Sample.mp4) shows approval, rejection and automatic webhook recovery.
+[Download the complete submission as one ZIP](https://github.com/Sumit-1325/vynqe-decision-handoff/archive/refs/heads/main.zip). Extract it before running the project. The [narrated demo](Demo%20Video.mp4) shows signup, approval, webhook handoff and rejection.
 
 | Deliverable | Where to find it |
 | --- | --- |
@@ -16,7 +16,7 @@ A manager reviews a recommendation before an external workflow can act on it. An
 | Database | [Schema and migrations](backend/prisma/) |
 | Automated tests | [Test commands and prerequisites](#develop-and-verify) |
 | Idempotency and error handling | [Decision review](#review-a-decision), [webhook recovery](#webhook-delivery-and-recovery) and [failure scenarios](backend/postman/LIMITATIONS_AND_DEMO.md) |
-| Short demo | [Video Sample.mp4](Video%20Sample.mp4) |
+| Short demo | [Demo Video.mp4](Demo%20Video.mp4) |
 
 ## Start locally
 
@@ -33,13 +33,7 @@ Run the following command from the project root to create `backend/.env`. Skip i
 npm --prefix backend run setup:env
 ```
 
-**Optional password for a fresh local demo only.** To use the example login below, replace only the `DEMO_PASSWORD` line in `backend/.env` **before the first seed** and save the file.
-
-```dotenv
-DEMO_PASSWORD=VynqeDemo2026
-```
-
-Keep the generated password for shared or deployed environments. Changing this line after seeding does not reset existing accounts.
+Setup generates a unique `DEMO_PASSWORD` in `backend/.env`. Keep this file private. The first seed uses this password for all five demo accounts.
 
 Run the remaining commands from the project root. The last command populates the dashboards with sample decisions.
 
@@ -55,9 +49,16 @@ npm --prefix backend run db:demo
 
 ### Demo credentials
 
-1. Open [Sign in](http://localhost:8080/login) and enter **`manager@alpha.test`** to follow the review workflow.
-2. Enter **`VynqeDemo2026`** if you set the optional example password before seeding. Otherwise use the original value of `DEMO_PASSWORD` from `backend/.env`. All [five seeded accounts](#populate-local-demo-accounts) share the password used at first seed.
-3. Open **Pending recommendations** and select **Review**. Use a second decision to try rejection after approving the first.
+1. Open [Sign in](http://localhost:8080/login) and enter **`manager@alpha.test`**.
+2. Open `backend/.env` and copy only the value after `DEMO_PASSWORD=`. On Windows, you can copy it directly from PowerShell in the project root with the following command.
+
+   ```powershell
+   node -e "process.stdout.write(require('node:util').parseEnv(require('node:fs').readFileSync('backend/.env', 'utf8')).DEMO_PASSWORD)" | Set-Clipboard
+   ```
+
+3. Paste the password and sign in. Open **Pending recommendations** and select **Review**. Use a second decision to try rejection after approving the first.
+
+**If login fails**, confirm you ran `npm --prefix backend run db:seed`. All [five seeded accounts](#populate-local-demo-accounts) use the password from the first seed. If you changed or regenerated `backend/.env` afterward, use the original password. Running the seed again preserves existing accounts and passwords.
 
 The recording used a temporary database. The signup account and `manager@vynqe.test` existed only during recording. Use `manager@alpha.test` for the populated dashboard. To reproduce signup, create a new account with your own email and password. New organizations start with an empty dashboard. Invited users also choose their own passwords.
 
@@ -375,7 +376,7 @@ Frontend tests use Playwright with installed Google Chrome and start Vite on por
 
 ## Verification results
 
-The [5-minute 52-second video sample](Video%20Sample.mp4) uses captions and has no audio track. It follows signup, manager review, duplicate approval, rejection and recovery from a webhook 503. It also shows Viewer restrictions and tenant isolation using synthetic accounts and a local mock receiver.
+The [3-minute 5-second narrated demo](Demo%20Video.mp4) covers organization signup, user invitations, Manager and Viewer access, recommendation ingestion, approval, webhook handoff, rejection and audit logs.
 
 | Check | Result |
 | --- | --- |
