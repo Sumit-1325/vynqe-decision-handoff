@@ -4,6 +4,8 @@ Vynqe lets managers review recommendations before an external workflow acts on t
 Each organization has its own users, permissions and decision history.<br>
 Approval queues a webhook. Rejection records the reason and stops the workflow.
 
+**Demo video** — [Demo Video.mp4](Demo%20Video.mp4) is in the project root.
+
 ## Local setup
 
 Use Node.js 24.11+ (24.x), npm 11 and Docker Compose. Start Docker in Linux container mode.
@@ -44,7 +46,7 @@ Each approval creates one action. The receiver uses its ID to prevent duplicate 
 
 ## Quick reference
 
-- [Demo video](Demo%20Video.mp4) · [Postman collection](backend/postman/Vynqe.postman_collection.json) · [Local environment](backend/postman/Local.postman_environment.json)
+- [Postman collection](backend/postman/Vynqe.postman_collection.json) · [Local environment](backend/postman/Local.postman_environment.json)
 - [Database migrations](backend/prisma/migrations/) · [Failure scenarios and recovery](backend/postman/LIMITATIONS_AND_DEMO.md)
 - Run backend tests with `npm --prefix backend test`.
 - Stop the stack with `docker compose --env-file backend/.env down`.
