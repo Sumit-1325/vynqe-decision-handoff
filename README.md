@@ -20,7 +20,14 @@ A manager reviews a recommendation before an external workflow can act on it. An
 
 ## Start locally
 
-Use Node.js 24.11 or newer within major 24, npm 11 and Docker Compose with Linux containers. Run these commands from the repository root on a fresh checkout.
+Use Node.js 24.11 or newer within major 24, npm 11 and Docker Compose with Linux containers. Start Docker first. If you downloaded the ZIP, extract it and open a terminal in the folder containing `compose.yaml`. To get the source with Git instead, run
+
+```sh
+git clone https://github.com/Sumit-1325/vynqe-decision-handoff.git
+cd vynqe-decision-handoff
+```
+
+Run the following commands from the project root for a fresh local demo. The last command populates the dashboards with sample decisions.
 
 ```sh
 npm --prefix backend run setup:env
@@ -30,7 +37,16 @@ npm --prefix backend run db:generate
 npm --prefix backend run db:migrate
 npm --prefix backend run db:seed
 docker compose --env-file backend/.env up -d --build --wait
+npm --prefix backend run db:demo
 ```
+
+### Demo credentials
+
+1. Open [Sign in](http://localhost:8080/login) and enter **`manager@alpha.test`** to follow the review workflow.
+2. Open `backend/.env` locally and copy the value after `DEMO_PASSWORD=` into the password field. Setup generates this password separately for each installation. All [five seeded accounts](#populate-local-demo-accounts) share it.
+3. Open **Pending recommendations** and select **Review**. Use a second decision to try rejection after approving the first.
+
+The recording used a temporary workspace. If you see `manager@vynqe.test` in the video, use `manager@alpha.test` on a fresh install. Accounts created through signup or an invitation use the password chosen during registration. New organizations start with an empty dashboard.
 
 Skip the first command if `backend/.env` already exists. The setup script creates an ignored `backend/.env` from [the backend template](backend/.env.example), filling blank secrets independently with 32 random bytes each. It refuses to overwrite existing settings. Keep the generated hex passwords safe. Changing the file after initialization does not rotate passwords in the existing database volume. Do not share expanded Compose configuration.
 
