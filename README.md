@@ -27,10 +27,23 @@ git clone https://github.com/Sumit-1325/vynqe-decision-handoff.git
 cd vynqe-decision-handoff
 ```
 
-Run the following commands from the project root for a fresh local demo. The last command populates the dashboards with sample decisions.
+Run the following command from the project root to create `backend/.env`. Skip it if the file already exists.
 
 ```sh
 npm --prefix backend run setup:env
+```
+
+**Optional password for a fresh local demo only.** To use the example login below, replace only the `DEMO_PASSWORD` line in `backend/.env` **before the first seed** and save the file.
+
+```dotenv
+DEMO_PASSWORD=VynqeDemo2026
+```
+
+Keep the generated password for shared or deployed environments. Changing this line after seeding does not reset existing accounts.
+
+Run the remaining commands from the project root. The last command populates the dashboards with sample decisions.
+
+```sh
 docker compose --env-file backend/.env up -d --wait postgres redis
 npm --prefix backend ci --ignore-scripts
 npm --prefix backend run db:generate
@@ -43,10 +56,10 @@ npm --prefix backend run db:demo
 ### Demo credentials
 
 1. Open [Sign in](http://localhost:8080/login) and enter **`manager@alpha.test`** to follow the review workflow.
-2. Open `backend/.env` locally and copy the value after `DEMO_PASSWORD=` into the password field. Setup generates this password separately for each installation. All [five seeded accounts](#populate-local-demo-accounts) share it.
+2. Enter **`VynqeDemo2026`** if you set the optional example password before seeding. Otherwise use the original value of `DEMO_PASSWORD` from `backend/.env`. All [five seeded accounts](#populate-local-demo-accounts) share the password used at first seed.
 3. Open **Pending recommendations** and select **Review**. Use a second decision to try rejection after approving the first.
 
-The recording used a temporary workspace. If you see `manager@vynqe.test` in the video, use `manager@alpha.test` on a fresh install. Accounts created through signup or an invitation use the password chosen during registration. New organizations start with an empty dashboard.
+The recording used a temporary database. The signup account and `manager@vynqe.test` existed only during recording. Use `manager@alpha.test` for the populated dashboard. To reproduce signup, create a new account with your own email and password. New organizations start with an empty dashboard. Invited users also choose their own passwords.
 
 Skip the first command if `backend/.env` already exists. The setup script creates an ignored `backend/.env` from [the backend template](backend/.env.example), filling blank secrets independently with 32 random bytes each. It refuses to overwrite existing settings. Keep the generated hex passwords safe. Changing the file after initialization does not rotate passwords in the existing database volume. Do not share expanded Compose configuration.
 
