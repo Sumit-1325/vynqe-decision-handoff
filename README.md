@@ -12,7 +12,7 @@ Use Node.js 24.11+ (24.x), npm 11 and Docker Compose. Start Docker in Linux cont
 git clone https://github.com/Sumit-1325/vynqe-decision-handoff.git
 cd vynqe-decision-handoff
 
-npm --prefix backend run setup:env
+npm --prefix backend run setup:env -- --demo
 docker compose --env-file backend/.env up -d --wait postgres redis
 npm --prefix backend ci --ignore-scripts
 npm --prefix backend run db:generate
@@ -26,15 +26,17 @@ npm --prefix backend run db:demo
 
 Open [localhost:8080/login](http://localhost:8080/login). Start with **Alpha Manager** to review sample recommendations.
 
+**Local demo setting in `backend/.env` — `DEMO_PASSWORD=VynqeDemo2026`**
+
 | Role | Username | Password |
 | --- | --- | --- |
-| Super Admin | `platform@vynqe.test` | From `backend/.env` |
-| Alpha Admin | `admin@alpha.test` | From `backend/.env` |
-| Alpha Manager | `manager@alpha.test` | From `backend/.env` |
-| Alpha Viewer | `viewer@alpha.test` | From `backend/.env` |
-| Beta Manager | `manager@beta.test` | From `backend/.env` |
+| Super Admin | `platform@vynqe.test` | `VynqeDemo2026` |
+| Alpha Admin | `admin@alpha.test` | `VynqeDemo2026` |
+| Alpha Manager | `manager@alpha.test` | `VynqeDemo2026` |
+| Alpha Viewer | `viewer@alpha.test` | `VynqeDemo2026` |
+| Beta Manager | `manager@beta.test` | `VynqeDemo2026` |
 
-**Password** — Copy the value after `DEMO_PASSWORD=` in `backend/.env`. All five accounts use the value from the first seed. Reseeding preserves existing passwords.
+**Local demo only.** The `--demo` flag sets this password for fresh installs. Existing accounts keep the original `DEMO_PASSWORD` from the first seed.
 
 ## Webhook delivery
 
