@@ -1,0 +1,246 @@
+@import 'tailwindcss';
+
+:root {
+  --background: #f6f8fc;
+  --card: #fff;
+  --foreground: #101d35;
+  --muted-foreground: #51617a;
+  --border: #e1e7f0;
+  --link: #225ad9;
+  --accent: #edf3ff;
+  --primary: #235be0;
+  --pending: #975000;
+  --success: #087458;
+  --danger: #b42336;
+  --retry: #6942b0;
+  --chart: #235be0;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #0b1220;
+  --card: #131f33;
+  --foreground: #f2f6ff;
+  --muted-foreground: #b0bfd5;
+  --border: #2b3b53;
+  --link: #8cb5ff;
+  --accent: #1e355b;
+  --pending: #ffd386;
+  --success: #74e4bc;
+  --danger: #ffabb5;
+  --retry: #c6adff;
+  --chart: #8cb5ff;
+}
+
+@theme inline {
+  --color-card: var(--card);
+  --color-accent: var(--accent);
+  --color-primary: var(--primary);
+  --color-link: var(--link);
+  --color-muted-foreground: var(--muted-foreground);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    font-family: 'Inter Variable', system-ui, sans-serif;
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  :focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 2px;
+  }
+  button:enabled,
+  select {
+    cursor: pointer;
+  }
+  h1 {
+    font-size: 29px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  h2 {
+    font-size: 18px;
+    font-weight: 650;
+    line-height: 1.35;
+  }
+  small {
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+  strong {
+    font-weight: 650;
+  }
+  .lucide {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    stroke-width: 1.8;
+  }
+  th,
+  td {
+    padding: 6px 16px;
+    max-width: 25vw;
+  }
+  th {
+    height: 44px;
+    background: var(--background);
+    font-size: 14px;
+  }
+  td {
+    border-top: 1px solid var(--border);
+    height: 56px;
+  }
+  tr > :last-child {
+    text-align: right;
+  }
+}
+
+.surface {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  min-width: 0;
+}
+.workspace {
+  padding-left: 242px;
+}
+.sidebar,
+.drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(242px, 94vw);
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  background: var(--card);
+  z-index: 10;
+}
+.drawer {
+  z-index: 40;
+  width: min(285px, 94vw);
+}
+.dialog {
+  position: fixed;
+  z-index: 40;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(480px, calc(100% - 32px));
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 24px;
+  border-radius: 14px;
+  background: var(--card);
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  min-height: 44px;
+  border-radius: 8px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.nav-item:hover,
+.nav-item[aria-current] {
+  background: var(--accent);
+  color: var(--link);
+}
+.nav-item[aria-current] {
+  font-weight: 650;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 99px;
+  padding: 4px 10px;
+  font-weight: 650;
+  font-size: 13px;
+}
+.badge:before {
+  content: '';
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+}
+
+[data-tone='pending'] {
+  color: var(--pending);
+  background: #fff1d7;
+}
+[data-tone='success'] {
+  color: var(--success);
+  background: #e1f7ee;
+}
+[data-tone='danger'] {
+  color: var(--danger);
+  background: #ffecef;
+}
+[data-tone='retry'] {
+  color: var(--retry);
+  background: #f1ebff;
+}
+[data-theme='dark'] [data-tone] {
+  background: color-mix(in srgb, currentColor 14%, var(--card));
+}
+
+.metrics,
+.charts {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.charts {
+  grid-template-columns: minmax(0, 1.58fr) minmax(340px, 1fr);
+  gap: 20px;
+}
+.mobile-only {
+  display: none;
+}
+
+@media (width<1150px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (width<=800px) {
+  .workspace {
+    padding: 0;
+  }
+  .sidebar,
+  .desktop-only {
+    display: none;
+  }
+  .mobile-only {
+    display: block;
+  }
+  .metrics,
+  .charts {
+    gap: 12px;
+  }
+  h1 {
+    font-size: 25px;
+  }
+  h2 {
+    font-size: 16px;
+  }
+}
+@media (width<360px) {
+  .metrics small {
+    font-size: 12px;
+  }
+  .metrics {
+    gap: 8px;
+  }
+}

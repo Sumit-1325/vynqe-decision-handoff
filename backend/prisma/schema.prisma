@@ -1,0 +1,276 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["public", "mock"]
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+
+  @@schema("public")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ORG_ADMIN
+  MANAGER
+  VIEWER
+
+  @@schema("public")
+}
+
+enum ReviewStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+
+  @@schema("public")
+}
+
+enum RejectionReason {
+  ALREADY_CONTACTED
+  INELIGIBLE
+  INCORRECT
+  DUPLICATE
+  POLICY
+  OTHER
+
+  @@schema("public")
+}
+
+enum HandoffStatus {
+  PENDING_DISPATCH
+  QUEUED
+  PROCESSING
+  RETRY_SCHEDULED
+  HANDOFF_ACCEPTED
+  HANDOFF_FAILED
+  UNKNOWN
+
+  @@schema("public")
+}
+
+model Organization {
+  id        String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  slug      String             @unique
+  status    OrganizationStatus @default(ACTIVE)
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  /// Seed-only credential. Exclude it from Prisma organization results.
+  ingestionKeyHash String? @unique @map("ingestion_key_hash") @ignore
+
+  invitations  Invitation[]
+  users        User[]
+  destinations WebhookConfig[]
+  decisions    Decision[]
+  events       AuditEvent[]
+
+  @@map("organizations")
+  @@schema("public")
+}
+
+model Invitation {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  email          String
+  role           Role
+  tokenHash      String    @unique @map("token_hash") @ignore
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  acceptedAt     DateTime? @map("accepted_at") @db.Timestamptz(3)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@map("invitations")
+  @@schema("public")
+}
+
+model User {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String?  @map("organization_id") @db.Uuid
+  name           String
+  email          String   @unique
+  passwordHash   String   @map("password_hash")
+  role           Role
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  sessions     Session[]
+  reviews      Decision[]
+
+  @@unique([organizationId, id])
+  @@map("users")
+  @@schema("public")
+}
+
+model Session {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String?   @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  refreshHash    String    @unique @map("refresh_hash")
+  familyId       String    @map("family_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, familyId])
+  @@map("sessions")
+  @@schema("public")
+}
+
+model WebhookConfig {
+  organizationId String   @map("organization_id") @db.Uuid
+  version        Int
+  alias          String
+  secretRef      String   @map("secret_ref")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  actions      Action[]
+
+  @@id([organizationId, version])
+  @@map("webhook_configs")
+  @@schema("public")
+}
+
+model Decision {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String   @map("organization_id") @db.Uuid
+  customerRef       String   @map("customer_ref")
+  decision          String
+  reasonCodes       String[] @map("reason_codes")
+  recommendedAction String   @map("recommended_action")
+  approvalRequired  Boolean  @default(true) @map("approval_required")
+  contractVersion   String   @default("1.0") @map("contract_version")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  reviewStatus    ReviewStatus     @default(PENDING_APPROVAL) @map("review_status")
+  reviewerId      String?          @map("reviewer_id") @db.Uuid
+  reviewedAt      DateTime?        @map("reviewed_at") @db.Timestamptz(3)
+  rejectionReason RejectionReason? @map("rejection_reason")
+  comment         String?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  reviewer     User?        @relation(fields: [organizationId, reviewerId], references: [organizationId, id], onDelete: Restrict)
+  action       Action?
+
+  @@unique([organizationId, id])
+  @@index([organizationId, reviewStatus, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("decisions")
+  @@schema("public")
+}
+
+model Action {
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String        @map("organization_id") @db.Uuid
+  decisionId         String        @map("decision_id") @db.Uuid
+  trackingId         String        @unique @default(dbgenerated("gen_random_uuid()")) @map("tracking_id") @db.Uuid
+  destinationVersion Int           @map("destination_version")
+  payload            Json
+  status             HandoffStatus @default(PENDING_DISPATCH)
+  cycle              Int           @default(1)
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  nextRunAt          DateTime?     @map("next_run_at") @db.Timestamptz(3)
+  leaseUntil         DateTime?     @map("lease_until") @db.Timestamptz(3)
+  claimToken         String?       @map("claim_token") @db.Uuid
+  receiptId          String?       @map("receipt_id")
+
+  decision     Decision      @relation(fields: [organizationId, decisionId], references: [organizationId, id], onDelete: Restrict)
+  destination  WebhookConfig @relation(fields: [organizationId, destinationVersion], references: [organizationId, version], onDelete: Restrict)
+  publications Outbox[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, decisionId])
+  @@index([status, leaseUntil])
+  @@map("actions")
+  @@schema("public")
+}
+
+model Outbox {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  actionId       String    @map("action_id") @db.Uuid
+  cycle          Int
+  availableAt    DateTime  @default(now()) @map("available_at") @db.Timestamptz(3)
+  leaseUntil     DateTime? @map("lease_until") @db.Timestamptz(3)
+  publishedAt    DateTime? @map("published_at") @db.Timestamptz(3)
+
+  action   Action    @relation(fields: [organizationId, actionId], references: [organizationId, id], onDelete: Restrict)
+  attempts Attempt[]
+
+  @@unique([organizationId, actionId, cycle])
+  @@map("outbox")
+  @@schema("public")
+}
+
+model Attempt {
+  organizationId String    @map("organization_id") @db.Uuid
+  actionId       String    @map("action_id") @db.Uuid
+  cycle          Int
+  attemptNo      Int       @map("attempt_no")
+  startedAt      DateTime  @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt     DateTime? @map("finished_at") @db.Timestamptz(3)
+  httpStatus     Int?      @map("http_status")
+  outcome        Json?
+  errorClass     String?   @map("error_class")
+  nextRetryAt    DateTime? @map("next_retry_at") @db.Timestamptz(3)
+
+  publication Outbox @relation(fields: [organizationId, actionId, cycle], references: [organizationId, actionId, cycle], onDelete: Restrict)
+
+  @@id([organizationId, actionId, cycle, attemptNo])
+  @@map("attempts")
+  @@schema("public")
+}
+
+model AuditEvent {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  actor          String
+  resourceId     String   @map("resource_id") @db.Uuid
+  event          String
+  requestId      String   @map("request_id") @db.Uuid
+  occurredAt     DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  metadata       Json     @default("{}")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, resourceId, occurredAt])
+  @@index([organizationId, occurredAt, id], map: "audit_events_org_time_id")
+  @@map("audit_events")
+  @@schema("public")
+}
+
+model PlatformEvent {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actor      String
+  resourceId String   @map("resource_id") @db.Uuid
+  event      String
+  requestId  String   @map("request_id") @db.Uuid
+  occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  metadata   Json     @default("{}")
+
+  @@map("platform_events")
+  @@schema("public")
+}
+
+model MockReceipt {
+  organizationId  String   @map("organization_id") @db.Uuid
+  actionId        String   @map("action_id") @db.Uuid
+  payloadDigest   String   @map("payload_digest")
+  acknowledgement Json
+  acceptedAt      DateTime @default(now()) @map("accepted_at") @db.Timestamptz(3)
+
+  @@id([organizationId, actionId])
+  @@map("mock_receipts")
+  @@schema("mock")
+}

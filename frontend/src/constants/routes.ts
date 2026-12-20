@@ -1,0 +1,17 @@
+export const routes = {
+  denied: '/403',
+  missing: '/404',
+  signup: '/signup',
+  accept: '/accept-invitation',
+  login: '/login',
+  dashboard: '/dashboard',
+  decisions: '/decisions',
+  handoffs: '/handoffs',
+  failed: '/handoffs?status=HANDOFF_FAILED',
+  audit: '/audit',
+  profile: '/profile',
+  users: '/users',
+  webhook: '/webhook',
+  organizations: '/organizations',
+  queue: '/queue',
+} as const;

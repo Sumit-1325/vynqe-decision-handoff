@@ -1,0 +1,132 @@
+name: vynqe-handoff
+
+x-backend-env: &backend-env
+  DATABASE_URL: ${DATABASE_URL:?Use --env-file backend/.env}
+  REDIS_URL: ${REDIS_URL:?Use --env-file backend/.env}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+x-service: &service
+  image: vynqe-handoff-server:local
+  init: true
+  depends_on:
+    postgres:
+      condition: service_healthy
+  healthcheck:
+    test:
+      [
+        'CMD',
+        'node',
+        '-e',
+        "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1))",
+      ]
+    interval: 5s
+    timeout: 4s
+    retries: 8
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Missing POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Missing POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run npm --prefix backend run setup:env}
+      APP_DB_USER: ${APP_DB_USER:?Missing APP_DB_USER}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Run npm --prefix backend run setup:env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./backend/postgres/init-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+    ports: ['127.0.0.1:${POSTGRES_HOST_PORT:?Missing POSTGRES_HOST_PORT}:5432']
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', '${POSTGRES_USER}', '-d', '${POSTGRES_DB}']
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    volumes: ['redisdata:/data']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 8
+
+  api:
+    <<: *service
+    build: ./backend
+    command: ['node', 'dist/src/entries/api.js']
+    ports: ['127.0.0.1:3000:3000']
+    environment:
+      <<: *backend-env
+      JWT_SECRET: ${JWT_SECRET:?Run npm --prefix backend run setup:env}
+      JWT_ISSUER: ${JWT_ISSUER}
+      JWT_AUDIENCE: ${JWT_AUDIENCE}
+      ACCESS_TTL_SECONDS: ${ACCESS_TTL_SECONDS:-600}
+      SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-604800}
+      LOGIN_LIMIT: ${LOGIN_LIMIT:-10}
+      APP_ORIGIN: ${APP_ORIGIN}
+      MOCK_ALIAS: ${MOCK_ALIAS}
+
+  publisher:
+    <<: *service
+    pull_policy: never
+    command: ['node', 'dist/src/entries/publisher.js']
+    environment: *backend-env
+
+  worker:
+    <<: *service
+    stop_grace_period: 90s
+    pull_policy: never
+    command: ['node', 'dist/src/entries/worker.js']
+    environment:
+      <<: *backend-env
+      MOCK_ALIAS: ${MOCK_ALIAS}
+      MOCK_DEDUPLICATES: ${MOCK_DEDUPLICATES:-true}
+      MOCK_URL: ${MOCK_URL}
+      MOCK_CREDENTIAL: ${MOCK_CREDENTIAL:?Run npm --prefix backend run setup:env}
+      WEBHOOK_TIMEOUT_MS: ${WEBHOOK_TIMEOUT_MS}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY}
+      RETRY_ATTEMPTS: ${RETRY_ATTEMPTS}
+      RETRY_DELAY_MS: ${RETRY_DELAY_MS}
+
+  mock:
+    build:
+      context: ./mock
+      dockerfile: ../backend/Dockerfile
+    init: true
+    command: ['node', 'dist/src/index.js']
+    environment:
+      MOCK_CREDENTIAL: ${MOCK_CREDENTIAL:?Run npm --prefix backend run setup:env}
+      MOCK_MODE: ${MOCK_MODE:-accept}
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: vynqe_mock
+      PGPASSWORD: ${MOCK_DB_PASSWORD:-}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4000/health/live').then(r=>process.exit(r.ok?0:1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 8
+
+  web:
+    build:
+      context: ./frontend
+      target: local
+    depends_on: [api]
+    ports: ['127.0.0.1:8080:80']
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/']
+      interval: 5s
+      timeout: 3s
+      retries: 8
+
+volumes:
+  pgdata:
+  redisdata:

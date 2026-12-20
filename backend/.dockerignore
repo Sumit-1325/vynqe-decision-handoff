@@ -1,0 +1,12 @@
+node_modules
+dist
+.env*
+coverage
+*.log
+test-results
+playwright-report
+src/generated
+tests
+scripts
+postgres
+prisma/migrations
