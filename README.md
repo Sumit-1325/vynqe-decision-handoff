@@ -6,7 +6,7 @@ A manager reviews a recommendation before an external workflow can act on it. An
 
 ## Assignment deliverables
 
-[Download the complete submission as one ZIP](https://github.com/Sumit-1325/vynqe-decision-handoff/archive/refs/heads/main.zip). Extract it before running the project. The two-minute [demo recording](Vynqe-demo.webm) shows approval, rejection and webhook handoff with retry.
+[Download the complete submission as one ZIP](https://github.com/Sumit-1325/vynqe-decision-handoff/archive/refs/heads/main.zip). Extract it before running the project. The [video sample](Video%20Sample.mp4) shows approval, rejection and automatic webhook recovery.
 
 | Deliverable | Where to find it |
 | --- | --- |
@@ -16,7 +16,7 @@ A manager reviews a recommendation before an external workflow can act on it. An
 | Database | [Schema and migrations](backend/prisma/) |
 | Automated tests | [Test commands and prerequisites](#develop-and-verify) |
 | Idempotency and error handling | [Decision review](#review-a-decision), [webhook recovery](#webhook-delivery-and-recovery) and [failure scenarios](backend/postman/LIMITATIONS_AND_DEMO.md) |
-| Short demo | [Vynqe-demo.webm](Vynqe-demo.webm) |
+| Short demo | [Video Sample.mp4](Video%20Sample.mp4) |
 
 ## Start locally
 
@@ -346,7 +346,7 @@ Frontend tests use Playwright with installed Google Chrome and start Vite on por
 
 ## Verification results
 
-The submission ZIP includes a two-minute captioned recording named `Vynqe-demo.webm`. The recording predates the onboarding extension and uses synthetic accounts and a local mock. It shows a repeated approval, a rejection, recovery from HTTP 503, a Viewer permission check and an attempt to open another organization's decision.
+The [5-minute 52-second video sample](Video%20Sample.mp4) uses captions and has no audio track. It follows signup, manager review, duplicate approval, rejection and recovery from a webhook 503. It also shows Viewer restrictions and tenant isolation using synthetic accounts and a local mock receiver.
 
 | Check | Result |
 | --- | --- |
