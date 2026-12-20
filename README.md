@@ -14,6 +14,7 @@ Use Node.js 24.11+ (24.x), npm 11 and Docker Compose. Start Docker in Linux cont
 git clone https://github.com/Sumit-1325/vynqe-decision-handoff.git
 cd vynqe-decision-handoff
 
+# Automatically creates backend/.env with DEMO_PASSWORD=VynqeDemo2026
 npm --prefix backend run setup:env -- --demo
 docker compose --env-file backend/.env up -d --wait postgres redis
 npm --prefix backend ci --ignore-scripts
