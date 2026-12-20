@@ -1,3 +1,5 @@
+import { Check, X } from 'lucide-react';
+import { actionLabel } from './format';
 import { useState } from 'react';
 import type { User } from '@/api/auth.api';
 import type { Decision, Review } from '@/api/decisions.api';
@@ -79,7 +81,7 @@ function RejectForm({ busy, submit }: Pick<Props, 'busy' | 'submit'>) {
 
 export function ReviewActions({ user, row, busy, submit }: Props) {
   const [open, setOpen] = useState<Review['action'] | null>(null);
-  const summary = 'Customer ' + row.customer_ref + ' · ' + row.recommended_action;
+  const summary = 'Customer ' + row.customer_ref + ' · ' + actionLabel(row.recommended_action);
   const reasons = <p className="mb-4">Source reasons · {row.reason_codes.join(', ')}</p>;
 
   return (
@@ -93,7 +95,7 @@ export function ReviewActions({ user, row, busy, submit }: Props) {
           onOpenChange={(value) => setOpen(value ? 'reject' : null)}
           trigger={
             <Button variant="outline" disabled={busy}>
-              Reject
+              <X /> Reject
             </Button>
           }
         >
@@ -110,7 +112,11 @@ export function ReviewActions({ user, row, busy, submit }: Props) {
           busy={busy}
           open={open === 'approve'}
           onOpenChange={(value) => setOpen(value ? 'approve' : null)}
-          trigger={<Button disabled={busy}>Approve</Button>}
+          trigger={
+            <Button disabled={busy}>
+              <Check /> Approve
+            </Button>
+          }
         >
           {reasons}
           <div className="flex flex-wrap justify-end gap-3">

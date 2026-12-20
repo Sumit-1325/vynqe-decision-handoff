@@ -38,18 +38,27 @@ export function Dashboard({ user }: { user: User }) {
 
   return (
     <>
-      <h1>{title}</h1>
-      {!platform && (
-        <section className="surface">
-          <ScopeFilters key={search} />
-        </section>
-      )}
+      <div className="dashboard-heading">
+        <div>
+          <h1>{title}</h1>
+          {query.data?.scope === 'tenant' && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {query.data.pending} awaiting review · {range}
+            </p>
+          )}
+        </div>
+        {!platform && (
+          <section className="surface dashboard-filters">
+            <ScopeFilters key={search} />
+          </section>
+        )}
+      </div>
       <QueryState data={query.data} failed={query.isError} retry={query.refetch}>
         {(data) => {
           if (data.scope === 'platform')
             return (
               <>
-                <div className="metrics">
+                <div className="metrics platform-metrics">
                   <StatCard
                     title="Organizations"
                     value={data.organizations}
@@ -85,9 +94,6 @@ export function Dashboard({ user }: { user: User }) {
             );
           return (
             <>
-              <p className="-mt-3 text-muted-foreground">
-                {data.pending} awaiting review · {range}
-              </p>
               <div className="metrics">
                 <Link to={'/decisions?review_status=PENDING_APPROVAL' + selected}>
                   <StatCard
@@ -128,7 +134,7 @@ export function Dashboard({ user }: { user: User }) {
                     value={data.failed}
                     hint={'Of ' + data.approved + ' approvals'}
                     icon={<TriangleAlert />}
-                    tone="retry"
+                    tone="danger"
                   />
                 </Link>
               </div>

@@ -1,3 +1,4 @@
+import { SlidersHorizontal, ChevronDown } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -50,8 +51,12 @@ export function ScopeFilters() {
   }
 
   return (
-    <details className="p-4" open={selection.size > 0 || undefined}>
-      <summary className="cursor-pointer font-semibold text-link">Date and action filters</summary>
+    <details className="group p-4" open={selection.size > 0 || undefined}>
+      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-link">
+        <SlidersHorizontal />
+        Date and action filters
+        <ChevronDown className="group-open:rotate-180" />
+      </summary>
       <form
         key={selection.toString()}
         className="mt-3 flex flex-wrap items-end gap-3"

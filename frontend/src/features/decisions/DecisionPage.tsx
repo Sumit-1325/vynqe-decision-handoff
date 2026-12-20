@@ -11,7 +11,9 @@ import { QueryState } from '@/components/shared/Content';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/feedback';
 import { detailKey, useDecision, workspaceKey } from './queries';
-import { received } from './format';
+import { ArrowLeft, Info, Zap } from 'lucide-react';
+import { DecisionProgress } from './DecisionProgress';
+import { actionLabel, received } from './format';
 import { ReviewActions } from './ReviewActions';
 import { ActivityTimeline } from '../audit/ActivityTimeline';
 import { RetryAction } from './RetryAction';
@@ -20,9 +22,12 @@ function Activity({ row, user }: { row: Decision; user: User }) {
   return (
     <section className="surface space-y-6 p-5">
       <h2>Activity timeline</h2>
-      <ActivityTimeline user={user} row={row} />
+
       {row.handoff_status && (
-        <div className="space-y-3" aria-live="polite">
+        <div
+          className="space-y-2 rounded-xl border bg-[var(--background)] p-4 text-sm"
+          aria-live="polite"
+        >
           <Badge status={row.handoff_status} />
           <p>{handoffMessage(row)}</p>
           {row.cycle && <small className="block">Cycle {row.cycle}</small>}
@@ -36,6 +41,7 @@ function Activity({ row, user }: { row: Decision; user: User }) {
           <small className="block">Tracking ID · {row.tracking_id}</small>
         </div>
       )}
+      <ActivityTimeline user={user} row={row} />
     </section>
   );
 }
@@ -57,10 +63,9 @@ function handoffMessage(row: Decision) {
 
 function Summary({ row }: { row: Decision }) {
   const fields: Record<string, string> = {
-    Customer: row.customer_ref,
-    Decision: row.decision,
+    Received: received(row.created_at),
+    Decision: actionLabel(row.decision),
     'Source reasons': row.reason_codes.join(', '),
-    'Recommended action': row.recommended_action,
     'Approval required': 'Yes',
   };
   if (row.rejection_reason)
@@ -74,11 +79,29 @@ function Summary({ row }: { row: Decision }) {
         <h2>Recommendation</h2>
         <Badge status={row.status} />
       </div>
+      <div className="mb-3 flex items-center gap-3 rounded-xl bg-accent p-4 text-link">
+        <Zap className="size-6" />
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider">Recommended action</p>
+          <p className="mt-1 text-xl font-semibold">{actionLabel(row.recommended_action)}</p>
+          {actionLabel(row.recommended_action) !== row.recommended_action && (
+            <small className="font-mono">{row.recommended_action}</small>
+          )}
+        </div>
+      </div>
       <dl>
         {Object.entries(fields).map(([name, value]) => (
           <div key={name} className="flex flex-wrap justify-between gap-2 border-b py-3">
             <dt className="text-muted-foreground">{name}</dt>
-            <dd className="font-semibold">{value}</dd>
+            <dd
+              className={
+                name === 'Source reasons'
+                  ? 'rounded-md bg-accent px-2 py-1 font-mono text-xs text-link'
+                  : 'font-semibold'
+              }
+            >
+              {value}
+            </dd>
           </div>
         ))}
       </dl>
@@ -159,12 +182,14 @@ function Detail({ user, id }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 tabIndex={-1} ref={heading}>
-            Decision {id.slice(0, 8)}
+            {query.data ? 'Customer ' + query.data.customer_ref : 'Decision details'}
           </h1>
-          <small>{id}</small>
+          <small className="font-mono">Decision ID · {id}</small>
         </div>
         <Button asChild variant="outline">
-          <Link to={routes.decisions + search}>Recommendations</Link>
+          <Link to={routes.decisions + search}>
+            <ArrowLeft /> Recommendations
+          </Link>
         </Button>
       </div>
       {notice && (
@@ -174,34 +199,38 @@ function Detail({ user, id }: Props) {
       )}
       <QueryState data={query.data} failed={query.isError} retry={query.refetch}>
         {(row) => (
-          <div className="charts">
-            <section className="surface p-5">
-              <Summary row={row} />
-              {row.status === 'PENDING_APPROVAL' &&
-                (user.permissions.includes('decision:approve') ||
-                  user.permissions.includes('decision:reject')) && (
-                  <>
-                    <p className="mt-4 rounded-lg bg-accent p-3 text-link">
-                      Approval schedules this action for the external workflow.
-                    </p>
-                    {!checking && !query.isError && !review.isError && (
-                      <ReviewActions
-                        user={user}
-                        row={row}
-                        busy={review.isPending}
-                        submit={review.mutate}
-                      />
-                    )}
-                    {review.isError && !query.isError && (
-                      <Button className="mt-3" onClick={() => review.reset()}>
-                        Resume review
-                      </Button>
-                    )}
-                  </>
-                )}
-            </section>
-            <Activity row={row} user={user} />
-          </div>
+          <>
+            <DecisionProgress row={row} />
+            <div className="charts items-start">
+              <section className="surface p-5">
+                <Summary row={row} />
+                {row.status === 'PENDING_APPROVAL' &&
+                  (user.permissions.includes('decision:approve') ||
+                    user.permissions.includes('decision:reject')) && (
+                    <>
+                      <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
+                        <Info />
+                        Approval schedules this action for the external workflow.
+                      </p>
+                      {!checking && !query.isError && !review.isError && (
+                        <ReviewActions
+                          user={user}
+                          row={row}
+                          busy={review.isPending}
+                          submit={review.mutate}
+                        />
+                      )}
+                      {review.isError && !query.isError && (
+                        <Button className="mt-3" onClick={() => review.reset()}>
+                          Resume review
+                        </Button>
+                      )}
+                    </>
+                  )}
+              </section>
+              <Activity row={row} user={user} />
+            </div>
+          </>
         )}
       </QueryState>
     </>

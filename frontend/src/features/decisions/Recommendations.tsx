@@ -1,7 +1,7 @@
 import { ScopeFilters, selectionParams } from './ScopeFilters';
 import { Link } from 'react-router-dom';
 import { useFilters, CursorPages } from '@/components/shared/CursorPages';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Zap } from 'lucide-react';
 import type { User } from '@/api/auth.api';
 import { reviews, handoffs, type Decision } from '@/api/decisions.api';
 import { Button } from '@/components/ui/button';
@@ -42,9 +42,26 @@ export function Recommendations({ user, compact = false }: { user: User; compact
   }
 
   const columns: Column<Decision>[] = [
-    { label: 'Decision', render: (row) => <strong title={row.id}>{row.id.slice(0, 8)}</strong> },
+    {
+      label: 'Decision',
+      render: (row) => (
+        <strong className="font-mono text-sm text-muted-foreground" title={row.id}>
+          {row.id.slice(0, 8)}
+        </strong>
+      ),
+    },
     { label: 'Customer', render: (row) => row.customer_ref },
-    { label: 'Recommended action', render: (row) => actionLabel(row.recommended_action) },
+    {
+      label: 'Recommended action',
+      render: (row) => (
+        <span className="flex items-center gap-2 font-medium">
+          <span className="rounded-lg bg-accent p-2 text-link">
+            <Zap />
+          </span>
+          {actionLabel(row.recommended_action)}
+        </span>
+      ),
+    },
     { label: 'Received', render: (row) => received(row.created_at) },
     { label: 'Status', render: (row) => <Stage row={row} /> },
     { label: 'Action', render: open },

@@ -17,12 +17,12 @@ export function StatCard({
   tone: string;
 }) {
   return (
-    <section className="surface relative flex min-h-32 flex-col justify-between p-4 max-[801px]:p-3">
+    <section className="surface stat-card relative flex min-h-32 flex-col justify-between p-4 max-[801px]:p-3">
       <strong className="max-[801px]:text-sm">{title}</strong>
-      <span className="desktop-only absolute top-3 right-4 rounded-xl p-2" data-tone={tone}>
+      <span className="desktop-only absolute top-4 right-4 rounded-xl p-2.5" data-tone={tone}>
         {icon}
       </span>
-      <b className="text-3xl">{value}</b>
+      <b className="text-[32px] leading-tight tracking-tight tabular-nums">{value}</b>
       <small>{hint}</small>
     </section>
   );
@@ -39,7 +39,7 @@ export function EmptyState({ title, action }: { title: string; action: ReactNode
 
 export function Timeline({ events }: { events: { id: string; label: string; time: string }[] }) {
   return (
-    <ol className="space-y-4 border-l pl-4">
+    <ol className="activity-list">
       {events.map((event) => (
         <li key={event.id}>
           <strong>{event.label}</strong>

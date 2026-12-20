@@ -1,7 +1,9 @@
+import { useId } from 'react';
 import type { TenantTotals } from '@/api/dashboard.api';
 type Props = { totals: TenantTotals; range: string };
 
 function Volume({ totals, range }: Props) {
+  const gradient = useId();
   const daily = totals.daily.map((day) => day.count);
   const step = Math.max(1, Math.ceil(Math.max(...daily) / 3));
   const scale = 45 / step;
@@ -23,7 +25,11 @@ function Volume({ totals, range }: Props) {
         className="relative mt-7 mr-4 mb-6 ml-7 h-[135px] text-xs text-muted-foreground"
       >
         {[3 * step, 2 * step, step, 0].map((tick) => (
-          <div key={tick} style={{ bottom: scale * tick }} className="absolute w-full border-t">
+          <div
+            key={tick}
+            style={{ bottom: scale * tick }}
+            className="absolute w-full border-t border-dashed"
+          >
             <span className="absolute -left-8 -translate-y-1/2">{tick}</span>
           </div>
         ))}
@@ -32,8 +38,14 @@ function Volume({ totals, range }: Props) {
           viewBox="0 0 100 135"
           preserveAspectRatio="none"
         >
+          <defs>
+            <linearGradient id={gradient} x2="0" y2="1">
+              <stop stopColor="currentColor" stopOpacity="0.3" />
+              <stop offset="100%" stopColor="currentColor" stopOpacity="0.02" />
+            </linearGradient>
+          </defs>
           {daily.length > 1 && (
-            <polygon points={'0,135 ' + line + ' 100,135'} fill="currentColor" opacity=".1" />
+            <polygon points={'0,135 ' + line + ' 100,135'} fill={`url(#${gradient})`} />
           )}
           <polyline
             points={line}
@@ -46,7 +58,8 @@ function Volume({ totals, range }: Props) {
         {points.map(([x, y], i) => (
           <div key={x}>
             <span
-              className="absolute size-2 -translate-1/2 rounded-full bg-[var(--chart)]"
+              className="absolute size-2.5 -translate-1/2 rounded-full border-2 border-[var(--chart)] bg-card"
+              title={totals.daily[i]!.date + ' · ' + daily[i]}
               style={{ left: x + '%', top: y }}
             />
             {(daily.length <= 7 || i % Math.ceil((daily.length - 1) / 5) === 0) && (
@@ -84,7 +97,7 @@ function Volume({ totals, range }: Props) {
 
 function Breakdown({ totals, range }: Props) {
   const breakdown = [
-    { label: 'Approved', value: totals.approved, color: '#3267f5' },
+    { label: 'Approved', value: totals.approved, color: '#13aa87' },
     { label: 'Pending', value: totals.pending, color: '#f8b449' },
     { label: 'Rejected', value: totals.rejected, color: '#fb7285' },
   ];
@@ -101,12 +114,12 @@ function Breakdown({ totals, range }: Props) {
     <section className="surface p-5 max-[801px]:p-4">
       <h2>Decision breakdown</h2>
       <div
-        className="mt-7 mb-3 flex items-center gap-4 max-[360px]:gap-2"
+        className="mt-8 mb-3 flex items-center justify-evenly gap-5 max-[360px]:gap-2"
         role="group"
         aria-label={'Decision totals · ' + range}
       >
         <div
-          className="aspect-square w-[40%] max-w-37 rounded-full p-4 max-[360px]:p-2"
+          className="aspect-square w-[40%] max-w-44 rounded-full p-4 max-[360px]:p-2"
           style={{
             background: total ? 'conic-gradient(' + stops.join(',') + ')' : 'var(--border)',
           }}
@@ -116,7 +129,7 @@ function Breakdown({ totals, range }: Props) {
             <small>Total</small>
           </div>
         </div>
-        <dl className="flex-1 space-y-5 text-sm">
+        <dl className="max-w-56 flex-1 space-y-5 text-sm">
           {breakdown.map(({ label, value, color }) => (
             <div className="flex justify-between gap-1" key={label}>
               <dt className="flex items-center gap-2">

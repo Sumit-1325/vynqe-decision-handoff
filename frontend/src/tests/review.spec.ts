@@ -38,6 +38,7 @@ test('requires a reason and a trimmed comment for Other, then shows saved reject
   await expect(page.getByRole('alert')).toContainText('comment');
   await page.getByRole('textbox').fill('  Contacted ');
   await confirm.click();
+  await expect(page.getByLabel('Decision progress')).toContainText('Skipped');
   await expect(page.getByText('Rejection saved.')).toBeVisible();
   await expect(page.getByText('Contacted', { exact: true })).toBeVisible();
   await page.getByRole('main').getByText('Recommendations').click();
@@ -145,6 +146,7 @@ test('confirms a single retry and reads the saved receipt', async ({ page }) => 
   await page.getByText('Retry handoff').click();
   expect(writes).toBe(0);
   await page.getByText('Confirm retry').click();
+  await expect(page.getByLabel('Decision progress')).toContainText('Receipt received');
   await expect(page.getByText(/receipt-42/)).toBeVisible();
   expect(writes).toBe(1);
 });
